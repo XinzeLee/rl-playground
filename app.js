@@ -19,9 +19,9 @@ const $=id=>document.getElementById(id);
 const weights=['tracking','duty','current'];
 const conditions=['vin','ref','v0'];
 const prompts={
-  1:'Train for 200 episodes, freeze the result, then try absolute error or the tolerance band. Which spends more of the last 0.6 ms within ±0.2 V?',
-  2:'Turn Normalize off. Which penalty grows most? Train with and without normalization, then compare the voltage errors.',
-  3:'Freeze a run with duty weight 150. Try 0, then 5000, with the same seed and episode count. Compare RMS ΔD and time to 90%.'
+  1:'Train with squared error, then freeze the result. Switch to absolute error and train again. Which run spends more time within ±0.2 V of the reference?',
+  2:'Inspect a high-current sample. Turn Normalize off. Which term now accounts for most of the penalty?',
+  3:'Train with a duty change weight of 150, then freeze the result. Train again at 5000. How do RMS ΔD and voltage error change?'
 };
 const scales={tracking:[0,.01,.1,1,2,5,10],duty:[0,1,10,50,150,500,1500,5000,10000],current:[0,.0001,.001,.01,.1,1,10,100]};
 let trainedWith=null, policy=null, frozen=null, values=[], best=0, cursor=57;

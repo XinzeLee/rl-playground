@@ -2,5 +2,5 @@
   "name": "rl-reward-playground",
   "version": "1.0.0",
   "private": true,
-  "scripts": { "test": "node --test" }
+  "scripts": { "build": "node standalone.cjs --build", "test": "node --test" }
 }

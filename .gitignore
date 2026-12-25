@@ -3,3 +3,5 @@ node_modules/
 /output/demonstration/*.png
 .DS_Store
 Thumbs.db
+/_site/
+/.clone-stats-test-*/
