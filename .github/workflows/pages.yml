@@ -36,6 +36,8 @@ jobs:
         run: |
           mkdir _site
           cp index.html style.css dqn.js plots.js app.js _site/
+          # Match the explorers' typeface on Pages while keeping the offline app self-contained.
+          sed -i '1i@import url("https://fonts.googleapis.com/css2?family=DM+Sans:wght@550;700&display=swap");' _site/style.css
       - name: Check whether Pages is enabled
         id: source
         if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main'
