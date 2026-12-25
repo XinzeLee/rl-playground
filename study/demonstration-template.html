@@ -1,0 +1,88 @@
+<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Three reward experiments • ASTRA Lab</title>
+<style>
+*{box-sizing:border-box}body{margin:0;color:#163348;background:#eef4f7;font:16px/1.42 "Segoe UI",system-ui,sans-serif;font-variant-numeric:tabular-nums}
+main{max-width:1060px;margin:auto;padding:20px}header{background:#102d42;color:white;padding:22px 28px;border-radius:12px}h1,h2,h3,p,figure{margin:0}h1{font-size:25px}header p{color:#d4e7ee;margin-top:8px;font-size:15px}section{margin:20px 0;background:white;border:1px solid #d9e4e9;border-radius:12px;overflow:hidden}
+article{padding:22px 26px 18px}h2{letter-spacing:-.5px;font-size:25px}h3{font-size:16px}h2 span{font-weight:600;color:#007668;margin-right:12px}
+.top,.controls,.legend,.source{display:flex;align-items:center;flex-wrap:wrap;gap:9px 16px}
+.top{justify-content:space-between}.controls{color:#446072;font-size:14px}select{color:#12364c;font:600 14px "Segoe UI",sans-serif;background:#f6fafc;border:1px solid #cadbe5;padding:5px;border-radius:5px}
+.legend{font-weight:600;font-size:15px;margin:12px 0 9px}.legend b:before{content:"";display:inline-block;width:22px;border-top:3px solid;vertical-align:middle;margin:0 6px 3px 0}svg{display:block;width:100%}svg text{font:13px "Segoe UI",sans-serif;fill:#445f72}
+.plots{display:grid;grid-template-columns:1fr 1fr;gap:20px}table{width:100%;border-collapse:collapse;margin-top:9px;font-size:15px}th,td{text-align:right;padding:5px 10px;border-bottom:1px solid #e2ebef}th{font-size:13px;color:#4b6173;background:#f0f5f8}td:first-child,th:first-child{text-align:left}
+.summary{margin-top:13px;background:#eaf7f3;color:#134f4c;padding:10px 13px;font-size:15px;border-left:3px solid #087e6f}
+.more{padding:12px 26px 18px;border-top:1px solid #dfebed}.more p{font-size:15px;margin:6px 0 10px}summary,select{cursor:pointer}summary{font-weight:600;color:#007367;font-size:15px}
+.source{margin:12px 0}details img{width:100%;border:1px solid #dce7ea}footer{padding:2px 8px 24px;color:#425c70;font-size:14px}footer p{margin-bottom:10px}
+@media(max-width:740px){main{padding:8px}article,.more,header{padding:14px}.plots{grid-template-columns:1fr;gap:0}h2{font-size:21px}td,th{padding:5px 4px;font-size:12px}.scroll{overflow:auto}.legend{font-size:13px}}
+@page{size:1100px 850px;margin:0}
+@media print{body{background:white}main{max-width:none;padding:0}header,details,footer{display:none}section{border:0;border-radius:0;margin:0;padding:16px 28px;break-after:page}section:last-of-type{break-after:auto}select{appearance:none;border:0;font-size:16px}*{print-color-adjust:exact;-webkit-print-color-adjust:exact}.more p{font-size:16px}.more:after{content:'ASTRA Lab     /     RL Reward Function Playground     •     12 V input, 9 V target, 200 episodes per run, 5 µs steps. Each comparison uses the same seed and initial voltage.';display:block;color:#526d7c;font-size:13px;margin-top:17px;border-top:1px solid #d8e5ec;padding-top:12px}}
+</style></head><body><main>
+<header><h1>Three reward experiments on a buck converter</h1><p>Explore 108 recorded Chrome runs. Change the seed or initial voltage to test each explanation against another run. Each controller trained for 200 episodes with a 12 V input and a 9 V target. The menus replay measured simulation traces without retraining.</p></header>
+<div id="mount"></div>
+<footer><p><b>How to read the evidence.</b> Twelve matched conditions combine seeds 7, 42, 123 and 999 with initial voltages 0.12, 7 and 11 V. Each has three trials per experiment. The first and third experiments share a repeated baseline. The individual plots follow the menus. The green summaries cover all twelve conditions. The inspector examples and captured screens keep their original settings.</p>
+<p>Each 1.2 ms episode has 240 samples, 5 µs apart. The first 90% crossing measures progress from the initial voltage toward 9 V in either direction. A dash means no crossing. Late errors and time in band use the last 120 samples. Output shows the best greedy checkpoint including the initial constant duty policy. All comparisons use the training conditions in the averaged model. The demonstration tests controller behavior, not student learning.</p></footer>
+</main><script>
+const {results,samples,photos}=PAYLOAD;
+const names={square:'Squared error',absolute:'Absolute error',band:'Tolerance band',norm:'Normalized',raw:'Raw current',matched:'Raw, reweighted',zero:'Weight 0',smooth:'Weight 150',heavy:'Weight 5000'};
+const colors=['#224c72','#008172','#a34727'];
+const specs=[
+ {title:'Reward shape',ids:['square','absolute','band'],seed:42,v0:.12,
+ summary:'Absolute error reduced voltage RMSE in the final 0.6 ms in 10 of 12 comparisons with squared error. The band reward gave 100% in band for seed 7 at startup, but only 11.7% for seed 42.',
+ lesson:'Why the incentive changes',body:'I kept the seed 42 startup waveform fixed and changed only the tracking formula. At 0.490 ms the error was +0.102 V. The tracking costs were 0.010 (squared), 0.102 (absolute) and 0 (band). At 0.285 ms the error was −2.080 V and the costs were 4.325, 2.080 and 1. The square emphasizes large misses. Absolute error gives small misses more weight. The band treats all misses beyond ±0.2 V equally.',
+ tryit:'Select Reward shape and seed 42, start at 0.12 V, and click +200. Freeze the result. Change the penalty and click +200 again. Count only the final 120 samples in the shaded 8.8–9.2 V band.',
+ shots:['1-square','1-absolute','1-band'],captions:['Squared baseline','Absolute vs squared','Band vs squared']},
+ {title:'Weight and normalization',ids:['norm','raw','matched'],seed:7,v0:.12,
+ summary:'Raw amperes reduced mean current and increased voltage RMSE in all 12 comparisons. Adjusting the raw weight restored every voltage, current and duty sample in all 12 runs. The blue and orange curves coincide.',
+ lesson:'One sample isolates the scale effect',body:'With seed 7 at startup, I paused at 0.285 ms. Switching off normalization left the voltage penalty at 4.337 but raised the current penalty from 0.993 to 68.103. The total reward fell from −5.330 to the clipping floor of −50. Dividing the weight by 8.28² restored the original score. The identical retrained traces are a check that scale explains the behavior.',
+ tryit:'Choose Weights and scales and train with current weight 1. Freeze. Turn Normalize off, inspect the same step and retrain. Then enter 0.014586104693225048 as the raw weight and retrain. That value applies to the 12 V supply.',
+ shots:['2-normalized','2-rescore','2-raw','2-reweighted','2-matched'],captions:['Normalized baseline','Raw score on frozen trace','Raw after training','Reweighted preview on raw trace','Reweighted after training']},
+ {title:'Fast or smooth?',ids:['zero','smooth','heavy'],seed:7,v0:7,
+ summary:'Raising the duty weight from 0 to 5000 smoothed the command in 11 of 12 cases and increased voltage RMSE in all 12. The first 90% crossing was later in eight cases, earlier in three and unchanged in one.',
+ lesson:'A smooth command can hide poor tracking',body:'Starting at 7 V with seed 7, the largest penalty kept the original 0.75 duty throughout. Its RMS duty change was zero, yet its voltage oscillated around 9 V. The moderate penalty roughly halved the duty variation and slightly improved voltage RMSE. A separate fixed-waveform check at 0.295 ms during startup gave penalties of 0, 0.183 and 6.084 for exactly the same 0.03 duty step.',
+ tryit:'Select Fast or smooth? and set the initial voltage to 7 V. Use seed 7 and train with weights 0, 150 and 5000, freezing the first run. Compare the first crossing with the full waveform. Then repeat from 0.12 V to see why the speed result varies.',
+ shots:['3-7-smooth','3-7-heavy','3-0.12-smooth','3-0.12-heavy'],captions:['7 V start, weight 150','7 V start, weight 5000','0.12 V start, weight 150','0.12 V start, weight 5000']}
+];
+function plot(rows,field,title,opts={}){
+ const L=opts.late?120:0, t0=L*.005, w=460;
+ const points=rows.flatMap(r=>r.trace.slice(L).map(x=>x[field]));
+ let lo,hi;
+ if(opts.cost){lo=0;hi=4}
+ else if(field==='v'){lo=Math.max(0,Math.floor(Math.min(8.7,...points)-.15));hi=Math.min(12.5,Math.ceil(Math.max(9.3,...points)+.1))}
+ else if(field==='d'){lo=Math.max(0,Math.floor(Math.min(...points)*10-0.2)/10);hi=Math.min(1,Math.ceil(Math.max(...points)*10+.2)/10)}
+ else{lo=0;hi=Math.ceil(Math.max(...points))}
+ const X=t=>42+400*t,Y=y=>161-130*(y-lo)/(hi-lo);
+ const txt=(x,y,t,a='middle')=>'<text x="'+x+'" y="'+y+'" text-anchor="'+a+'">'+t+'</text>';
+ let s='<svg role="img" viewBox="0 0 460 193"><title>'+title+'</title>'+txt(3,16,title,'start');
+ if(field==='v')s+='<rect fill="#d6f2e9" x="42" y="'+Y(9.2)+'" width="400" height="'+(Y(8.8)-Y(9.2))+'"/>';
+ for(let j=0;j<=4;j++) {
+   const value=lo+(hi-lo)*j/4;
+   s+='<path stroke="#d9e5eb" d="M42 '+Y(value)+'h400"/>'+txt(36,Y(value)+4,+value.toFixed(3),'end');
+   s+=txt(X(j/4),180,opts.cost?j/2:+(t0+(1.2-t0)*j/4).toFixed(2))
+ }
+ if(field==='v')s+='<path stroke="#657b8a" stroke-dasharray="4 4" d="M42 '+Y(9)+'h400"/>';
+ rows.forEach((r,k)=>{
+   let pairs=r.trace.slice(L).map((v,j)=>[j/(240-L),v[field]]);
+   if(opts.cost)pairs=k===2?[[0,0],[.1,0],[.1,1],[1,1]]:Array.from({length:101},(_,j)=>[j/100,(j/50)**(k===0?2:1)]);
+   const line=pairs.map(([t,val])=>X(t).toFixed(2)+','+Y(val).toFixed(2)).join(' ');
+   s+='<polyline points="'+line+'" fill="none" stroke="'+colors[k]+'" stroke-width="2.25" stroke-linejoin="round" '+(k===2?'stroke-dasharray="6 4"':'')+'/>';
+ });
+ return s+'</svg>'
+}
+function render(i,section){
+ const cfg=specs[i],v0=+section.querySelector('.init').value,seed=+section.querySelector('.seed').value;
+ const rows=cfg.ids.map(variant=>results.find(r=>r.seed===seed&&r.v0===v0&&r.variant===variant));
+ const charts=section.querySelector('.plots');
+ charts.innerHTML=i===0?plot(rows,'v','Tracking cost vs absolute error (V)',{cost:true})+plot(rows,'v','Final 0.6 ms · voltage (V) vs time (ms)',{late:true}):
+  plot(rows,'v','Output voltage (V) vs time (ms)')+(i===1?plot(rows,'i','Inductor current (A) vs time (ms)'):plot(rows,'d','Duty ratio vs time (ms)'));
+ const header=[['Tracking rule','Full RMSE (V)','Late RMSE (V)','In band · final 0.6 ms'],['Current term','Weight','Mean current (A)','Voltage RMSE (V)','End voltage (V)'],['Duty penalty','RMS ΔD','Time to 90% (ms)','Voltage RMSE (V)','Best episode']][i];
+ const cells=r=>i===0?[r.rmse.toFixed(3),r.lateRMSE.toFixed(3),(100*r.inBand).toFixed(1)+'%']:i===1?[+r.current.toPrecision(5),r.meanI.toFixed(3),r.rmse.toFixed(3),r.trace[240].v.toFixed(3)]:[r.rmsD.toFixed(5),r.t90?.toFixed(3)??'—',r.rmse.toFixed(3),r.best||'Initial hold'];
+ section.querySelector('table').innerHTML='<tr><th>'+header.join('</th><th>')+'</th></tr>'+rows.map((r,j)=>'<tr><td style="color:'+colors[j]+'"><b>'+names[r.variant]+'</b></td><td>'+cells(r).join('</td><td>')+'</td></tr>').join('');
+}
+specs.forEach((cfg,i)=>{
+ const sec=document.createElement('section');
+ const select=(cls,items,v)=>'<select class="'+cls+'">'+items.map(x=>'<option '+(x===v?'selected':'')+'>'+x+'</option>').join('')+'</select>';
+ sec.innerHTML='<article><div class="top"><h2><span>0'+(i+1)+'</span>'+cfg.title+'</h2><div class="controls"><label>Start (V) '+select('init',[.12,7,11],cfg.v0)+'</label><label>Seed '+select('seed',[7,42,123,999],cfg.seed)+'</label></div></div><div class="legend">'+cfg.ids.map((id,j)=>'<b style="color:'+colors[j]+'">'+names[id]+'</b>').join('')+'</div><div class="plots"></div><div class="scroll"><table></table></div><p class="summary">'+cfg.summary+'</p></article><div class="more"><h3>'+cfg.lesson+'</h3><p>'+cfg.body+'</p><p><b>Repeat it.</b> '+cfg.tryit+'</p><details><summary>View recorded app screens</summary><div class="source"><label>Capture '+select('shot',cfg.captions,cfg.captions[0])+'</label></div><img alt="Playground screenshot for '+cfg.title+'"></details></div>';
+ document.getElementById('mount').append(sec);
+ sec.querySelectorAll('.controls select').forEach(el=>el.onchange=()=>render(i,sec));
+ const shots=sec.querySelector('.shot');
+ shots.onchange=()=>{sec.querySelector('img').src=photos[cfg.shots[shots.selectedIndex]]};
+ shots.onchange();render(i,sec);
+});
+</script></body></html>

@@ -1,0 +1,233 @@
+{
+  "cpu": "Intel(R) Core(TM) 7 240H",
+  "node": "v24.18.0",
+  "os": "10.0.26200",
+  "date": "2026-12-24T02:58:45.264Z",
+  "timings": [
+    {
+      "test": "node-first",
+      "trial": -1,
+      "seed": 7,
+      "reference": 691.4641,
+      "optimized": 11.7793,
+      "ratio": 58.7016291290654
+    },
+    {
+      "test": "node",
+      "trial": 0,
+      "seed": 7,
+      "reference": 955.3791,
+      "optimized": 14.953300000000127,
+      "ratio": 63.890853523970755
+    },
+    {
+      "test": "node",
+      "trial": 1,
+      "seed": 42,
+      "reference": 890.7404000000001,
+      "optimized": 9.924599999999828,
+      "ratio": 89.75076073595064
+    },
+    {
+      "test": "node",
+      "trial": 2,
+      "seed": 123,
+      "reference": 941.5884000000001,
+      "optimized": 3.995800000000145,
+      "ratio": 235.64452675308223
+    },
+    {
+      "test": "node",
+      "trial": 3,
+      "seed": 999,
+      "reference": 946.6852000000003,
+      "optimized": 4.845899999999801,
+      "ratio": 195.35797271921402
+    },
+    {
+      "test": "node",
+      "trial": 4,
+      "seed": 7,
+      "reference": 946.0719999999992,
+      "optimized": 3.909599999999955,
+      "ratio": 241.98690403110552
+    },
+    {
+      "test": "node",
+      "trial": 5,
+      "seed": 42,
+      "reference": 892.0013000000008,
+      "optimized": 4.070499999999811,
+      "ratio": 219.138017442585
+    },
+    {
+      "test": "node",
+      "trial": 6,
+      "seed": 123,
+      "reference": 984.2031999999999,
+      "optimized": 4.0864999999994325,
+      "ratio": 240.84257922430848
+    },
+    {
+      "test": "node",
+      "trial": 7,
+      "seed": 999,
+      "reference": 954.430800000001,
+      "optimized": 3.799800000000687,
+      "ratio": 251.17921995890006
+    },
+    {
+      "test": "node",
+      "trial": 8,
+      "seed": 7,
+      "reference": 936.6345000000001,
+      "optimized": 3.778599999999642,
+      "ratio": 247.87871169218462
+    },
+    {
+      "test": "node",
+      "trial": 9,
+      "seed": 42,
+      "reference": 886.8528000000006,
+      "optimized": 3.889100000000326,
+      "ratio": 228.03548378800397
+    },
+    {
+      "test": "node",
+      "trial": 10,
+      "seed": 123,
+      "reference": 955.0267999999996,
+      "optimized": 3.8240999999998166,
+      "ratio": 249.73897126122367
+    },
+    {
+      "test": "node",
+      "trial": 11,
+      "seed": 999,
+      "reference": 928.5085999999992,
+      "optimized": 3.7669000000005326,
+      "ratio": 246.49143858341552
+    },
+    {
+      "test": "chrome-first",
+      "trial": -3,
+      "seed": 7,
+      "reference": 756,
+      "optimized": 12.700000002980232,
+      "ratio": 59.52755904114914
+    },
+    {
+      "test": "chrome-first",
+      "trial": -2,
+      "seed": 7,
+      "reference": 730.7000000029802,
+      "optimized": 10.199999995529652,
+      "ratio": 71.63725493364939
+    },
+    {
+      "test": "chrome-first",
+      "trial": -1,
+      "seed": 7,
+      "reference": 747.2999999970198,
+      "optimized": 12.699999995529652,
+      "ratio": 58.842519705517034
+    },
+    {
+      "test": "chrome",
+      "trial": 0,
+      "seed": 7,
+      "reference": 752.5,
+      "optimized": 13.899999998509884,
+      "ratio": 54.136690653285605
+    },
+    {
+      "test": "chrome",
+      "trial": 1,
+      "seed": 42,
+      "reference": 784.2999999970198,
+      "optimized": 8.800000004470348,
+      "ratio": 89.12499995438635
+    },
+    {
+      "test": "chrome",
+      "trial": 2,
+      "seed": 123,
+      "reference": 792.6000000014901,
+      "optimized": 6.399999998509884,
+      "ratio": 123.84375002906745
+    },
+    {
+      "test": "chrome",
+      "trial": 3,
+      "seed": 999,
+      "reference": 766.5,
+      "optimized": 5.799999997019768,
+      "ratio": 132.1551724816988
+    },
+    {
+      "test": "chrome",
+      "trial": 4,
+      "seed": 7,
+      "reference": 714.1000000014901,
+      "optimized": 6.600000001490116,
+      "ratio": 108.19696967276728
+    },
+    {
+      "test": "chrome",
+      "trial": 5,
+      "seed": 42,
+      "reference": 704.8999999985099,
+      "optimized": 5.600000001490116,
+      "ratio": 125.87499996623956
+    },
+    {
+      "test": "chrome",
+      "trial": 6,
+      "seed": 123,
+      "reference": 772.5,
+      "optimized": 5.600000001490116,
+      "ratio": 137.94642853472212
+    },
+    {
+      "test": "chrome",
+      "trial": 7,
+      "seed": 999,
+      "reference": 745.8999999985099,
+      "optimized": 6.100000001490116,
+      "ratio": 122.27868849447549
+    },
+    {
+      "test": "chrome",
+      "trial": 8,
+      "seed": 7,
+      "reference": 713,
+      "optimized": 5.700000002980232,
+      "ratio": 125.08771923284378
+    },
+    {
+      "test": "chrome",
+      "trial": 9,
+      "seed": 42,
+      "reference": 691.6000000014901,
+      "optimized": 8.200000002980232,
+      "ratio": 84.34146338416255
+    },
+    {
+      "test": "chrome",
+      "trial": 10,
+      "seed": 123,
+      "reference": 744.7000000029802,
+      "optimized": 9,
+      "ratio": 82.74444444477558
+    },
+    {
+      "test": "chrome",
+      "trial": 11,
+      "seed": 999,
+      "reference": 748.2000000029802,
+      "optimized": 6,
+      "ratio": 124.7000000004967
+    }
+  ],
+  "chrome": "159.0.8154.113"
+}

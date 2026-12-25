@@ -1,0 +1,908 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="description" content="Explore reward design with a DQN and an averaged buck converter.">
+  <title>RL Reward Function Playground</title>
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='13' fill='%23203c40'/%3E%3Cpath d='M18 19 34 32 18 45 M34 32 48 19 M34 32 48 45' fill='none' stroke='%23a5d9c7' stroke-width='3'/%3E%3Cg fill='%23f0f8f5'%3E%3Ccircle cx='18' cy='19' r='5'/%3E%3Ccircle cx='18' cy='45' r='5'/%3E%3Ccircle cx='34' cy='32' r='6'/%3E%3Ccircle cx='48' cy='19' r='5'/%3E%3Ccircle cx='48' cy='45' r='5'/%3E%3C/g%3E%3C/svg%3E">
+  <style>
+:root {
+  --ink:#192f44;
+  --muted:#546b7d;
+  --teal:#007d70;
+  --violet:#8050bf;
+  --line:#dce5eb;
+  --gutter:clamp(16px,2.4vw,40px);
+  color:var(--ink);
+  background:#f2f6f9;
+  font:14px/1.4 "Segoe UI",system-ui,sans-serif;
+  font-variant-numeric:tabular-nums;
+}
+* {box-sizing:border-box}
+[hidden] {display:none!important}
+body,h1,h2,h3,p,figure {margin:0}
+button,input,select {font:inherit;color:inherit;accent-color:var(--teal)}
+button,select,input[type=range],input[type=checkbox] {cursor:pointer}
+button {background:none;border:0;padding:0}
+button:disabled,select:disabled,input:disabled {opacity:.52;cursor:not-allowed}
+:focus-visible {outline:3px solid #9e75df;outline-offset:2px}
+select {background:white;border:1px solid #cfdae2;border-radius:6px;padding:5px 7px;color:var(--ink);font-size:13px}
+select:hover:not(:disabled) {border-color:var(--teal)}
+main,.mast-inner {max-width:1640px;margin:auto}
+.masthead {
+  background:radial-gradient(ellipse at 94% 130%,#155962,transparent 54%),linear-gradient(106deg,#10283c,#113947);
+  color:white;
+}
+.mast-inner {min-height:84px;padding:12px var(--gutter);display:flex;align-items:center;gap:clamp(18px,3vw,56px)}
+.astra-brand {color:#fff;text-decoration:none}
+.astra-brand strong {display:flex;align-items:center;font-size:20px;gap:5px;font-weight:650;line-height:1.2}
+.astra-brand svg {width:25px;height:25px;color:#6de5ce;margin-right:5px}
+.astra-brand strong u {text-decoration:none;font-weight:800;letter-spacing:.04em}
+.astra-brand small {display:block;color:#b7d4dc;font-size:10px;line-height:1.35;margin-top:4px}
+.astra-brand span {display:block}
+.mast-copy {border-left:1px solid #ffffff36;padding-left:clamp(18px,3vw,54px)}
+h1 {font-size:clamp(17px,1.55vw,24px);letter-spacing:-.025em;font-weight:550}
+.mast-copy p {font-size:13px;color:#b9dcd9;margin-top:3px}
+.github-link {margin-left:auto;display:grid;place-items:center;width:40px;height:40px;border:1px solid #ffffff3d;border-radius:50%;color:white;flex-shrink:0}
+.github-link:hover {background:#ffffff26}
+.github-link svg {width:22px;height:22px}
+.toolbar {
+  padding:13px var(--gutter);
+  display:flex;align-items:center;gap:clamp(12px,2vw,36px);
+  background:#fff;border-bottom:1px solid var(--line);box-shadow:0 3px 10px #152e4106;
+}
+.toolbar label,.epoch {display:grid;gap:4px;font-size:12px;color:var(--muted);font-weight:500;min-width:0}
+.toolbar label {flex:1;max-width:170px}
+.toolbar .timeline-control {margin-left:auto;flex:1.4;max-width:192px}
+.toolbar select {width:100%;height:33px;font-weight:500}
+.transport {display:flex;align-items:center;gap:6px}
+.transport button {display:grid;place-items:center;border-radius:50%;width:34px;height:34px}
+.transport svg {width:22px;height:22px}
+.transport .play {background:var(--teal);color:white;width:46px;height:46px;box-shadow:0 4px 10px #00857533}
+#fast {border-radius:6px;border:1px solid #b6dbd4;background:#effbf8;font-size:12px;color:#006c61;font-weight:650;width:48px;height:32px}
+#fast:hover {background:#dbf5f0}
+.play.playing path:first-child,.play:not(.playing) path:last-child {display:none}
+.play:hover {background:#00665c}
+.icon-button:hover,.layer-controls button:hover:enabled,.neuron-controls button:hover:enabled {background:#dff4ef;color:#006958}
+.epoch {padding-right:clamp(10px,2.2vw,36px);border-right:1px solid var(--line)}
+.epoch strong {font-size:24px;font-weight:600;line-height:33px;color:var(--ink);letter-spacing:-.025em}
+.workspace {
+  display:grid;grid-template-columns:clamp(214px,17.5vw,260px) minmax(0,1fr) clamp(304px,25vw,384px);
+  align-items:stretch;gap:clamp(12px,1.35vw,22px);padding:20px var(--gutter) 0;
+}
+.workspace>section {background:white;border-radius:14px;border:1px solid var(--line);box-shadow:0 2px 5px #18314a06;padding:clamp(14px,1.35vw,22px);min-width:0}
+h2 {font-size:19px;letter-spacing:-.02em;font-weight:650;line-height:1.3}
+.hint,#physics-help,.switch-label small {color:var(--muted);font-size:12px;line-height:1.45}
+.hint {margin-top:4px}
+.slider-label,.switch-label {display:flex;align-items:center;justify-content:space-between;gap:5px;font-size:13px;font-weight:550}
+.slider-label output {color:var(--teal);font-weight:650}
+input[type=range] {width:100%;margin:8px 0 18px;height:16px}
+.text-button {font-size:13px;font-weight:600;color:var(--teal);width:100%;border:1px solid #b6dbd4;border-radius:7px;padding:8px 0}
+.text-button:hover {background:#eaf9f5}
+.switch-label {cursor:pointer}
+.switch-label small {display:block;margin-top:4px;font-weight:400}
+.switch {position:relative;flex:none;width:36px;height:21px}
+.switch input {position:absolute;inset:0;width:100%;height:100%;opacity:0;margin:0}
+.switch span {display:block;background:#aabad0;border-radius:20px;padding:3px;pointer-events:none}
+.switch span:after {content:"";display:block;width:15px;height:15px;border-radius:50%;background:white}
+.switch input:checked+span {background:var(--teal)}
+.switch input:checked+span:after {transform:translateX(15px)}
+.switch input:disabled+span {background:#d4dfe6}
+.switch input:focus-visible+span {outline:3px solid var(--violet)}
+.experiment {border-radius:8px;background:#edf8f7;color:#275057;padding:12px;font-size:13px}
+.experiment b {margin-right:7px;color:#006d60}
+h3 {font-size:15px;font-weight:650}
+.losses {display:grid;grid-template-columns:1fr 1fr;margin:12px 0;gap:12px}
+.losses span {font-size:12px;color:var(--muted)}
+.losses strong {display:block;font-size:23px;font-weight:600;line-height:1.25;color:var(--teal)}
+.losses>div+div strong {color:var(--violet)}
+.loss-dot,.dot {display:inline-block;background:#008575;border-radius:50%;width:8px;height:8px;margin-right:4px}
+.test-dot,.negative {background:var(--violet)}
+footer {padding:0 var(--gutter) 20px;font-size:12px;color:var(--muted)}
+footer a {color:var(--teal)}
+
+/* RL-specific panels within the local playground shell */
+.toolbar label {max-width:220px}
+.toolbar label:has(#seed) {max-width:150px}
+.toolbar .timeline-control {max-width:240px}
+.workspace {grid-template-columns: minmax(214px,1fr) minmax(0,2.1fr) minmax(298px,1.27fr)}
+.row {display:flex;align-items:center;justify-content:space-between;gap:4px;flex-wrap:wrap}
+.environment,.designer,.response,.returns,.analysis figure,.inspector,.response figure {display:flex;flex-direction:column}
+.circuit {color:#007367;background:linear-gradient(115deg,#f4fbfa,#f8fbfd);width:100%;height:clamp(106px,14.5vh,145px);border:1px solid #cde1e5;border-radius:9px;margin:14px 0;display:block}
+.conditions input {display:block;margin:7px 0 14px}
+.returns {border-top:1px solid var(--line);padding-top:11px;margin-top:15px;flex:1}
+canvas {display:block;width:100%;min-width:0;min-height:94px;height:0;flex:1 1 0px;contain:size;margin-top:5px}
+.returns canvas {min-height:108px}
+.returns .hint {text-align:center}
+.switch-label {gap:10px;font-weight:500}
+.formula {background:radial-gradient(#d6e4ef .9px,transparent 1px) 0 0/16px 16px,#f7fbfe;border:1px solid #deebf3;border-radius:10px;text-align:center;padding:16px 5px 12px;margin:15px 0 6px;container-type:inline-size}
+#equation {font:italic clamp(16px,4.4cqw,28px)/1.45 Cambria,Georgia,serif}
+#equation span {white-space:nowrap;color:var(--term);font-weight:600}
+#equation sub,#equation sup {font-size:.68em;line-height:0}
+#units,#time,#policy,.key,.sample {font-size:12px;color:var(--muted)}
+#units {margin-top:7px}
+.tracking {--term:var(--teal)}
+.duty {--term:var(--violet)}
+.current {--term:#008caa}
+.weight {display:grid;grid-template-columns:31% 1fr 82px;align-items:center;gap:14px;border-bottom:1px solid #e9eef2;padding:7px 4px;font-size:13px;font-weight:600}
+.weight i,.bar i {display:inline-block;width:10px;height:10px;border-radius:2px;background:var(--term);margin-right:8px;vertical-align:baseline}
+.weight em {font:italic 14px Cambria,Georgia,serif}
+.weight input[type=range] {margin:0;accent-color:var(--term)}
+.weight input[type=number] {min-width:0;background:#fcfdfe;border:1px solid #cfdae2;border-radius:6px;padding:4px 5px;font-weight:500}
+.analysis {flex:1;display:grid;grid-template-columns:1.1fr 1fr;gap:10px;margin:14px 0}
+.analysis>div,.analysis figure {border:1px solid var(--line);border-radius:10px;padding:10px;min-width:0}
+h3 {font-size:14px}
+.inspector {justify-content:space-between;gap:7px}
+.bar {display:grid;align-items:center;grid-template-columns:88px 1fr 67px;gap:5px;font-size:12px;font-weight:500}
+.bar i {width:8px;height:8px;margin-right:5px}
+.bar div {background:#e5ebef;border-radius:6px}
+.bar b {display:block;height:9px;border-radius:6px;background:var(--term)}
+.bar output {text-align:right}
+.total {border-block:1px solid var(--line);padding:6px 0;font-size:13px}
+#total {color:var(--teal);font-size:16px}
+.sample {display:flex;flex-wrap:wrap;justify-content:space-between;gap:2px}
+#cursor {margin:0;height:12px}
+#freeze {width:auto;padding:4px 10px;font-size:12px}
+.losses>div+div {border-left:1px solid var(--line);padding-left:14px}
+.losses small,.frozen {color:var(--violet)}
+.losses small:empty {display:none}
+.response figure {margin-top:12px;flex:1}
+.response canvas {min-height:clamp(94px,13.4vh,159px);cursor:crosshair;touch-action:pan-y}
+.response .hint {text-align:center;margin-top:5px}
+#policy {line-height:1.3}
+.timing {display:flex;gap:7px;align-items:center;flex-wrap:wrap;font-size:12px;color:var(--muted);margin-bottom:6px}
+.timing strong {font-weight:600;color:var(--ink)}
+#frozenKey {font-size:11px;color:var(--violet)}
+#frozenKey:before {content:"";width:15px;display:inline-block;border-top:2px solid;vertical-align:middle;margin-right:4px}
+.key:before {content:"";width:18px;border-top:2px dashed var(--violet);display:inline-block;vertical-align:middle;margin-right:5px}
+footer {margin:16px var(--gutter);padding:14px 0;border-top:1px solid var(--line);display:flex;gap:10px;justify-content:space-between;flex-wrap:wrap}
+summary {cursor:pointer;font-weight:600}
+details[open] {width:100%}
+details p {margin-top:8px;max-width:105ch}
+@media(max-height:820px) and (min-width:961px) {
+  .workspace {padding-top:12px}
+  .conditions input {margin:6px 0 10px}
+  .returns {margin-top:12px;padding-top:9px}
+  .response canvas {min-height:89px}
+  .response .losses {margin-block:6px}
+  .weight {padding-block:6px}
+  .workspace>section {padding:13px}
+  .mast-inner {min-height:70px;padding-block:8px}
+  .toolbar {padding-block:8px}
+  .losses {margin:7px 0}
+  .formula {margin-top:10px;padding:12px 3px 8px}
+  .analysis {margin:10px 0}
+  .circuit {margin:10px 0}
+  .response figure {margin-top:8px}
+  .experiment {padding:9px}
+}
+@media(max-width:1200px) {
+  .workspace {grid-template-columns:192px minmax(0,1fr) 276px;gap:11px}
+  .workspace>section {padding:12px}
+  .toolbar {gap:12px}
+  .toolbar select {font-size:12px;padding:4px}
+  .transport {gap:2px}
+  .epoch {padding-right:10px}
+  .analysis {grid-template-columns:1fr 1.1fr;gap:6px}
+  .analysis>div,.analysis figure {padding:7px}
+  .bar {grid-template-columns:86px 1fr 62px;gap:3px}
+  .weight {grid-template-columns:133px 1fr 74px;gap:8px}
+  h3 {font-size:13px}
+}
+@media(max-width:960px) {
+  .mast-inner {gap:14px}
+  .mast-copy {padding-left:14px}
+  .toolbar {display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:9px}
+  .transport {grid-column:1/3}
+  .epoch {grid-column:3/-1;border:none;display:flex;align-items:center;gap:9px}
+  .toolbar label,.toolbar .timeline-control,.toolbar label:has(#seed) {margin:0;max-width:none}
+  .workspace {grid-template-columns:minmax(0,1fr) 268px}
+  .environment {grid-column:1/-1;display:grid;grid-template-columns:1fr 1fr 1.2fr;gap:22px;align-items:center}
+  .returns {border:none;margin:0;padding:0} .returns canvas {height:120px;flex:none}
+  .circuit {margin:5px 0;height:115px}
+  .conditions input {margin:3px 0 6px}
+  .conditions button {padding:4px}
+}
+@media(max-width:740px) {
+  .mast-inner {flex-wrap:wrap;gap:8px}
+  .mast-copy {border:none;padding:0;width:100%;order:3}
+  .mast-copy p {font-size:12px}
+  .astra-brand small {font-size:9px}
+  .toolbar {grid-template-columns:repeat(2,minmax(0,1fr))}
+  .transport,.epoch {grid-column:auto}
+  .transport {gap:0}
+  .epoch {justify-content:flex-end}
+  .transport .icon-button {width:29px}
+  #fast {width:41px}
+  .transport .play {width:40px;height:40px}
+  .workspace {grid-template-columns:minmax(0,1fr);padding-top:12px}
+  .environment {grid-template-columns:1fr 1fr;gap:12px}
+  .returns {grid-column:1/-1;border-top:1px solid var(--line);padding-top:10px}
+  .response canvas {min-height:124px}
+  .analysis canvas {min-height:166px;max-height:216px}
+  .weight {grid-template-columns:112px 1fr 70px;font-size:12px;padding-inline:0}
+  .weight i {margin-right:4px;width:8px;height:8px}
+  .weight em {font-size:12px}
+}
+@media(max-width:490px) {
+  .analysis {grid-template-columns:1fr}
+  .inspector {gap:12px}
+  .bar {grid-template-columns:88px 1fr 65px}
+  .slider-label,.text-button {font-size:12px}
+  .conditions {min-width:0}
+  .environment {grid-template-columns:minmax(0,1fr) minmax(140px,1fr)}
+  .epoch {display:grid;gap:0;text-align:right}
+  .epoch strong {font-size:20px;line-height:1.1}
+}
+@media(max-width:370px) {
+  :root {--gutter:8px}
+  .github-link {width:30px;height:30px}
+  .astra-brand small {font-size:8px}
+  .weight em {display:none}
+  .weight {grid-template-columns:92px 1fr 65px}
+  .slider-label {font-size:11px}
+}
+</style>
+</head>
+<body>
+  <header class="masthead"><div class="mast-inner"><a class="astra-brand" href="https://xinzelee.github.io/" aria-label="ASTRA Lab — visit Xinze Li's homepage"><strong><svg viewBox="0 0 32 32" aria-hidden="true"><path d="M3 26 16 4l13 22H3Zm6-11 14 0-7 11z" stroke="currentColor" stroke-width="1.6" fill="none"/><g fill="currentColor"><circle cx="16" cy="4" r="3"/><circle cx="3" cy="26" r="3"/><circle cx="29" cy="26" r="3"/><circle cx="16" cy="26" r="3"/></g></svg><u>ASTRA</u> Lab</strong><small><span>Next-generation <u>A</u>I for <u>S</u>emiconductors and power elec<u>T</u>ronics</span><span>- <u>R</u>esearch and <u>A</u>dvancements</span></small></a><div class="mast-copy"><h1>RL Reward Function Playground</h1><p>Design a reward and train a DQN to control a buck converter.</p></div><a class="github-link" href="https://github.com/XinzeLee" target="_blank" rel="noopener noreferrer" aria-label="Xinze Li on GitHub" title="Xinze Li on GitHub"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path fill="currentColor" d="M12 .5a12 12 0 0 0-3.79 23.39c.6.11.82-.26.82-.58v-2.03c-3.34.72-4.04-1.42-4.04-1.42-.55-1.39-1.34-1.76-1.34-1.76-1.09-.75.08-.73.08-.73 1.21.08 1.84 1.24 1.84 1.24 1.07 1.83 2.81 1.3 3.5.99.11-.77.42-1.3.76-1.6-2.67-.3-5.47-1.33-5.47-5.93 0-1.31.47-2.38 1.24-3.22-.13-.3-.54-1.52.12-3.17 0 0 1.01-.32 3.3 1.23A11.5 11.5 0 0 1 12 6.51c1.02 0 2.04.14 3 .4 2.29-1.55 3.3-1.23 3.3-1.23.66 1.65.25 2.87.12 3.17.77.84 1.24 1.91 1.24 3.22 0 4.61-2.81 5.63-5.49 5.93.43.37.81 1.1.81 2.22v3.09c0 .32.22.7.83.58A12 12 0 0 0 12 .5Z"/></svg></a></div></header>
+  <main>
+    <section class="toolbar" aria-label="Training controls">
+      <div class="transport"><button id="reset" class="icon-button" title="Reset training" aria-label="Reset training"><svg viewBox="0 0 24 24"><path d="M5 10a8 8 0 1 1 1 7M5 4v6h6" fill="none" stroke="currentColor" stroke-linecap="round" stroke-width="2"/></svg></button><button id="play" class="play" aria-label="Start training" title="Start training"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M7 4v16l13-8z"/><path d="M6 5h4v14H6zM14 5h4v14h-4z"/></svg></button><button id="step" class="icon-button" title="Train one episode" aria-label="Train one episode"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M5 5v14l10-7zM16 5h2v14h-2z"/></svg></button><button id="fast" title="Train 200 episodes and pause" aria-label="Train 200 episodes and pause">+200</button></div>
+      <div class="epoch"><span>Episode</span><strong id="epoch">000,000</strong></div>
+
+      <label>Experiment<select id="experiment"><option value="1">1. Reward shape</option><option value="2">2. Weights and scales</option><option value="3">3. Fast or smooth?</option></select></label>
+      <label>Tracking penalty<select id="shape"><option value="square">Squared error</option><option value="absolute">Absolute error</option><option value="band">Tolerance ±0.2 V</option></select></label>
+      <label>Training seed<select id="seed"><option>7</option><option>42</option><option>123</option><option>999</option></select></label>
+      <label class="timeline-control">Chart timeline<select id="timeline"><option value="recent">Recent 200 episodes</option><option value="full">Full training run</option></select></label>
+    </section>
+    <div class="workspace">
+      <section class="environment">
+        <div>
+          <h2>Environment</h2><p class="hint">Averaged buck converter</p>
+          <svg class="circuit" viewBox="0 0 228 112" role="img" aria-label="Buck converter with a controlled switch, diode, 120 microhenry inductor, 220 microfarad capacitor and 2 ohm load">
+            <g fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" stroke-linecap="round">
+              <path d="M28 50V29H54L74 19M77 29H101q6-19 12 0q6-19 12 0q6-19 12 0q6-19 12 0H199V46l5 3-10 6 10 6-10 6 10 6-5 3V92H28V74"/>
+              <circle cx="28" cy="62" r="12"/><path d="M25 58h6m-3-3v6m-3 6h6M87 29V55m-8 0h16m-8 0-8 13h16L87 55M87 68V92M164 29V58m-9 0h18m-18 6h18m-9 0V92"/>
+            </g>
+            <g fill="currentColor"><circle cx="54" cy="29" r="2.6"/><circle cx="77" cy="29" r="2.6"/><circle cx="87" cy="29" r="3"/><circle cx="87" cy="92" r="3"/><circle cx="164" cy="29" r="3"/><circle cx="164" cy="92" r="3"/></g>
+            <g fill="#174554" style="font:italic 14px Georgia"><text x="4" y="41">V<tspan baseline-shift="sub" font-size="10">in</tspan></text><text x="56" y="15">D</text><text x="121" y="15">L</text><text x="140" y="66">C</text><text x="192" y="19">V<tspan baseline-shift="sub" font-size="10">o</tspan></text><text x="209" y="65">R</text></g>
+          </svg>
+        </div>
+        <div class="conditions">
+          <label class="slider-label" for="vin">Input voltage<output id="vinVal"></output></label>
+          <input id="vin" type="range" min="8" max="24" step="0.5" value="12">
+          <label class="slider-label" for="ref">Reference<output id="refVal"></output></label>
+          <input id="ref" type="range" min="0.8" max="10.8" step="0.1" value="9">
+          <label class="slider-label" for="v0">Initial voltage<output id="v0Val"></output></label>
+          <input id="v0" type="range" min="0" max="12" step="0.01" value="0.12">
+          <button id="restore" class="text-button">↻ &nbsp; Reset conditions</button>
+        </div>
+        <div class="returns">
+          <h3>Episode return</h3>
+          <canvas id="history" role="img" aria-label="Undiscounted rewards per training episode"></canvas>
+          <p class="hint" id="historyLabel">Press play or +200 to train.</p>
+        </div>
+      </section>
+      <section class="designer">
+        <div class="row">
+          <h2>Reward function</h2>
+          <label class="switch-label" title="Scale duty changes by 0.86 and current by the model current scale. Voltage error stays in volts.">Normalize
+            <span class="switch"><input type="checkbox" id="norm" checked><span></span></span>
+          </label>
+        </div>
+        <p class="hint" id="status" role="status"></p>
+        <div class="formula">
+          <div id="equation"></div>
+          <div id="units"></div>
+        </div>
+        <div id="weights">
+          <div class="weight tracking">
+            <label for="tracking"><i></i>Tracking <em>(w<sub>v</sub>)</em></label>
+            <input type="range" id="tracking" min="0" max="1000">
+            <input type="number" step="any" min="0" id="trackingValue" aria-label="Tracking weight">
+          </div>
+          <div class="weight duty">
+            <label for="duty"><i></i>Duty change <em>(w<sub>D</sub>)</em></label>
+            <input type="range" id="duty" min="0" max="1000">
+            <input type="number" step="any" min="0" id="dutyValue" aria-label="Duty change weight">
+          </div>
+          <div class="weight current">
+            <label for="current"><i></i>Current <em>(w<sub>i</sub>)</em></label>
+            <input type="range" id="current" min="0" max="1000">
+            <input type="number" step="any" min="0" id="currentValue" aria-label="Current weight">
+          </div>
+        </div>
+        <div class="analysis">
+          <figure>
+            <h3>Reward versus voltage error</h3>
+            <canvas id="landscape" role="img" aria-label="Clipped reward at the selected current and duty change versus voltage error"></canvas>
+          </figure>
+          <div class="inspector">
+            <div class="row"><h3>Reward inspector</h3><span id="time"></span></div>
+            <div class="bar tracking"><span><i></i>Tracking</span><div><b id="trackingBar"></b></div><output id="trackingCost"></output></div>
+            <div class="bar duty"><span><i></i>Duty change</span><div><b id="dutyBar"></b></div><output id="dutyCost"></output></div>
+            <div class="bar current"><span><i></i>Current</span><div><b id="currentBar"></b></div><output id="currentCost"></output></div>
+            <div class="row total"><strong id="totalLabel">Total reward</strong><strong id="total"></strong></div>
+            <div class="sample" id="sample"></div>
+            <input type="range" id="cursor" min="1" max="240" value="57" aria-label="Inspect time step">
+          </div>
+        </div>
+        <div class="experiment"><b>Try it</b><span id="prompt"></span></div>
+      </section>
+      <section class="response">
+        <div class="row"><h2>Output</h2><button id="freeze" class="text-button">Ⅱ &nbsp; Freeze</button></div>
+        <div class="losses">
+          <div><span><i class="loss-dot"></i>RMSE (V)</span><strong id="rmse"></strong><small id="oldError"></small></div>
+          <div><span><i class="loss-dot test-dot"></i>RMS ΔD</span><strong id="rms"></strong><small id="oldDuty"></small></div>
+        </div>
+        <div class="timing" title="First time the output covers 90% of the requested voltage change">
+          <span>Time to 90%</span><strong id="t90"></strong><span class="frozen" id="oldTime"></span>
+        </div>
+        <div class="timing" title="Share of the last 120 samples within 0.2 V of the reference">
+          <span>In band · last 0.6 ms</span><strong id="band"></strong><span class="frozen" id="oldBand"></span>
+        </div>
+        <div class="row"><span id="policy"></span><span id="frozenKey" hidden>Frozen</span></div>
+        <figure><div class="row"><h3>Output voltage (V)</h3><span class="key">Reference</span></div>
+          <canvas id="v" role="img" aria-label="Output voltage (V) versus time"></canvas></figure>
+        <figure><div class="row"><h3>Current (A)</h3></div>
+          <canvas id="i" role="img" aria-label="Current (A) versus time"></canvas></figure>
+        <figure><div class="row"><h3>Duty cycle</h3></div>
+          <canvas id="d" role="img" aria-label="Duty cycle versus time"></canvas></figure>
+        <p class="hint">Hover or tap a waveform to inspect its reward.</p>
+      </section>
+    </div>
+    <footer>
+      <p>Based on the <a href="https://github.com/XinzeLee/Fundamentals_of_AI_for_PE/blob/main/7_Reinforcement_Learning/RL_buck_control.ipynb">DQN buck converter notebook</a> and <a href="https://github.com/XinzeLee/nn-playground">Neural Network Playground</a> by <a href="https://github.com/XinzeLee">Xinze Li</a>.</p>
+      <details><summary>Model and training details</summary>
+        <p>Each episode starts at the selected voltage, with load current V₀ / R and duty Vref / Vin. The untrained agent holds that duty. The averaged model uses L = 120 µH, C = 220 µF and R = 2 Ω. Each of 240 steps lasts 5 µs. The DQN chooses one of nine duty changes from −0.04 to +0.04. Duty stays between 0.06 and 0.92.</p>
+        <p>Voltage error stays in volts. Normalize divides the applied duty change by 0.86 and current by 1.5 × 0.92 × Vin / R. The tolerance penalty is 1 outside ±0.2 V and 0 inside. Bars show each penalty before the total is clipped to [−50, 0].</p>
+        <p>The compact Double DQN uses four hidden ReLU units, 16-step targets and six updates per episode after warmup. The training chart sums rewards with exploration. Output shows the best greedy policy by discounted return (γ = 0.99) under the selected conditions, including the initial hold policy. Freeze keeps those weights for comparison. Reward or seed edits start a new run on the next training command. Both policies are evaluated at the same operating point. Compare voltage RMSE and RMS duty change across rewards. Time to 90% measures the first crossing of 90% of the requested voltage change. A dash means no crossing or no requested change. In band is the percentage of the final 120 samples within ±0.2 V of the reference.</p>
+      </details>
+    </footer>
+  </main>
+  <script>
+// Shared by the page, its offline Blob worker, and Node tests.
+function buckLab() {
+  'use strict';
+  const steps = 240, dt = 5e-6, gamma = .99;
+  const defaults = {vin:12, ref:9, v0:.12, seed:7, tracking:1, duty:0, current:.0001, norm:true, shape:'square'};
+  const clip = (x, lo, hi) => Math.max(lo, Math.min(hi, x));
+  const scale = c => c.vin * .92 * 1.5 / 2;
+  function reward(c, error, delta, i) {
+    const abs = Math.abs(error);
+    const loss = c.shape === 'square' ? error*error : c.shape === 'absolute' ? abs : +(abs > .2);
+    const tracking = -c.tracking * loss;
+    const duty = -c.duty * (delta / (c.norm ? .86 : 1)) ** 2;
+    const current = -c.current * (i / (c.norm ? scale(c) : 1)) ** 2;
+    return {tracking, duty, current, total:clip(tracking+duty+current, -50, 0)};
+  }
+  function initial(c) {
+    return {v:c.v0, i:c.v0/2, d:clip(c.ref / c.vin, .06, .92), delta:0};
+  }
+  function step(c, s, action) {
+    const d = clip(s.d + (action-4)*.01, .06, .92);
+    const i = clip(s.i + dt*(d*c.vin-s.v)/120e-6, 0, scale(c));
+    const v = clip(s.v + dt*(s.i-s.v/2)/220e-6, 0, c.vin);
+    return {v,i,d,delta:d-s.d};
+  }
+
+
+  // Only three observations vary within a run. The constant reference and
+  // input coordinates of the old network fold into the first-layer biases.
+  const vec=n=>new Float64Array(n);
+  const H=4, A=9, output=4*H, size=output+A*(H+1);
+  // Hidden units occupy consecutive rows, followed by one row per action.
+  function forward(p,x,y,z,h) {
+    const a=h[0]=Math.max(0,p[0]*x+p[1]*y+p[2]*z+p[3]);
+    const b=h[1]=Math.max(0,p[4]*x+p[5]*y+p[6]*z+p[7]);
+    const c=h[2]=Math.max(0,p[8]*x+p[9]*y+p[10]*z+p[11]);
+    const d=h[3]=Math.max(0,p[12]*x+p[13]*y+p[14]*z+p[15]);
+    // Start at action 4, so tied values hold the duty.
+    const hold=output+4*5;
+    let arg=4,max=p[hold]*a+p[hold+1]*b+p[hold+2]*c+p[hold+3]*d+p[hold+4];
+    // Eight remaining fixed rows, unrolled on the 48,000-step hot path.
+    let v;
+    v=p[16]*a+p[17]*b+p[18]*c+p[19]*d+p[20];
+    if(v>max){max=v;arg=0;}
+    v=p[21]*a+p[22]*b+p[23]*c+p[24]*d+p[25];
+    if(v>max){max=v;arg=1;}
+    v=p[26]*a+p[27]*b+p[28]*c+p[29]*d+p[30];
+    if(v>max){max=v;arg=2;}
+    v=p[31]*a+p[32]*b+p[33]*c+p[34]*d+p[35];
+    if(v>max){max=v;arg=3;}
+    v=p[41]*a+p[42]*b+p[43]*c+p[44]*d+p[45];
+    if(v>max){max=v;arg=5;}
+    v=p[46]*a+p[47]*b+p[48]*c+p[49]*d+p[50];
+    if(v>max){max=v;arg=6;}
+    v=p[51]*a+p[52]*b+p[53]*c+p[54]*d+p[55];
+    if(v>max){max=v;arg=7;}
+    v=p[56]*a+p[57]*b+p[58]*c+p[59]*d+p[60];
+    if(v>max){max=v;arg=8;}
+    return arg;
+  }
+  function value(p,a,x,y,z,h) {
+    let v=p[output+a*5+4];
+    for(let j=0,k=0;j<H;j++,k+=4) {
+      h[j]=Math.max(0,p[k]*x+p[k+1]*y+p[k+2]*z+p[k+3]);
+      v+=h[j]*p[output+a*5+j];
+    }
+    return v;
+  }
+  function rollout(c,p) {
+    const trace=[initial(c)], h=vec(H);
+    let score=0, sum=0, discount=1, mse=0, change=0;
+    for(let t=0;t<steps;t++) {
+      const u=trace[t];
+      const a=p ? forward(p,(u.v-c.ref)/c.vin,(u.i-u.v/2)/scale(c),u.d-c.ref/c.vin,h) : 4;
+      const s=step(c,u,a), e=s.v-c.ref;
+      trace.push(s);
+      const r=reward(c,e,s.delta,s.i).total;
+      score+=r*discount;
+      sum+=r;
+      discount*=gamma;
+      mse+=e*e;
+      change+=s.delta*s.delta;
+    }
+    const changeV=c.ref-c.v0;
+    const crossing=trace.findIndex(s=>Math.sign(changeV)*(s.v-c.v0)>=.9*Math.abs(changeV));
+    const t90=crossing<0 || !changeV ? null : crossing*dt*1000;
+    let hits=0;
+    for(let t=steps/2+1;t<=steps;t++) if(Math.abs(trace[t].v-c.ref)<=.2)hits++;
+    return {trace,score,sum,t90,inBand:hits/(steps/2),rmse:Math.sqrt(mse/steps),rms:Math.sqrt(change/steps)};
+  }
+  function trainer(c) {
+    let seed=c.seed;
+    function rng() {
+      seed=(Math.imul(seed,1664525)+1013904223)>>>0;
+      return seed / 4294967296;
+    }
+    const p=vec(size), grad=vec(size), m=vec(size), v=vec(size);
+    // Opposite ReLU pairs capture both signs of error + capacitor current
+    // and capacitor current + duty offset. All weights remain trainable.
+    p.set([2,2,0,.05, -2,-2,0,.05, 0,1,1,.1, 0,-1,-1,.1]);
+    const target=p.slice(),h=vec(H),best=p.slice();
+    let episode=0,updates=0,bestEpisode=0,bestScore=rollout(c,null).score;
+    const batch=8, n=16, capacity=steps*25, bootstrap=gamma**n;
+    const X=vec(capacity),Y=vec(capacity),Z=vec(capacity),R=vec(capacity),actions=new Uint8Array(capacity);
+    let used=0;
+    function learn() {
+      grad.fill(0);
+      for(let b=0;b<batch;b++) {
+        const t=Math.floor(rng()*used),a=actions[t],next=t+n;
+        let goal=R[t];
+        if(t%steps<steps-n) {
+          const j=forward(p,X[next],Y[next],Z[next],h);
+          goal+=bootstrap*value(target,j,X[next],Y[next],Z[next],h);
+        }
+        const g=clip(value(p,a,X[t],Y[t],Z[t],h)-goal,-1,1);
+        const base=output+a*5;
+        grad[base+4]+=g;
+        for(let j=0;j<H;j++) {
+          if(!h[j]) continue;
+          grad[base+j]+=g*h[j];
+          const dh=g*p[base+j];
+          grad[4*j]+=dh*X[t];grad[4*j+1]+=dh*Y[t];
+          grad[4*j+2]+=dh*Z[t];grad[4*j+3]+=dh;
+        }
+      }
+      updates++;
+      const rate=.006*Math.sqrt(1-.999**updates)/(1-.9**updates);
+      for(let k=0;k<size;k++) {
+        const g=grad[k]/batch;
+        m[k]=.9*m[k]+.1*g;
+        v[k]=.999*v[k]+.001*g*g;
+        p[k]-=rate*m[k]/(Math.sqrt(v[k])+1e-8);
+      }
+      if(updates%60===0)target.set(p);
+    }
+    const vin=c.vin,ref=c.ref,base=ref/vin,lim=scale(c);
+    const dscale=c.norm ? .86 : 1,iscale=c.norm?lim:1;
+    const wt=c.tracking,wd=c.duty,wi=c.current,shape=c.shape==='square'?0:c.shape==='absolute'?1:2;
+    const temp=vec(steps+n);
+    function simulate(start,eps) {
+      let voltage=c.v0,i=voltage/2,d=clip(base,.06,.92),sum=0,discount=1;
+      for(let j=0;j<steps;j++) {
+        const x=(voltage-ref)/vin,y=(i-voltage/2)/lim,z=d-base;
+        const a=eps && rng()<eps ? Math.floor(rng()*9) : forward(p,x,y,z,h);
+        if(eps) {
+          const t=start+j;
+          X[t]=x;Y[t]=y;Z[t]=z;actions[t]=a;
+        }
+        const prev=d;
+        d=clip(d+(a-4)*.01,.06,.92);
+        const next=clip(voltage+dt*(i-voltage/2)/220e-6,0,vin);
+        i=clip(i+dt*(d*vin-voltage)/120e-6,0,lim);
+        voltage=next;
+        const e=voltage-ref;
+        const loss=shape===0?e*e:shape===1?Math.abs(e):+(Math.abs(e)>.2);
+        const r=Math.max(-50,-wt*loss-wd*((d-prev)/dscale)**2-wi*(i/iscale)**2);
+        if(eps) temp[j]=r/100;
+        sum+=r*discount;
+        if(!eps) {
+          // No future reward can be positive. Discard losing checkpoint
+          // candidates early, without shortening exploratory episodes.
+          if(sum<=bestScore) return sum;
+          discount*=gamma;
+        }
+      }
+      return sum;
+    }
+    function train() {
+      const start=(episode*steps)%capacity;
+      episode++;
+      const sum=simulate(start,.04+.85*Math.exp(-episode/32));
+      // Sliding discounted 16-step return. The zero-padded tail stops at
+      // this episode's boundary, even on replay buffer wraparound.
+      let acc=0;
+      for(let t=steps-1;t>=0;t--) {
+        acc=temp[t]+gamma*acc-bootstrap*temp[t+n];
+        R[start+t]=acc;
+      }
+      used=Math.min(used+steps,capacity);
+      if(episode>=4) for(let j=0;j<6;j++) learn();
+      const score=simulate(0,0);
+      if(score>bestScore+1e-9) {
+        bestScore=score;
+        best.set(p);
+        bestEpisode=episode;
+      }
+      return {episode,sum,bestEpisode,bestScore};
+    }
+    return {train,policy:()=>best.slice()};
+  }
+  return {steps,dt,defaults,scale,reward,initial,step,rollout,trainer};
+}
+if(typeof module!=='undefined') module.exports=buckLab();
+</script>
+  <script>
+'use strict';
+const charts = (() => {
+  const teal='#008575', purple='#8050bf', grid='#dae5ec', muted='#52687b';
+  const tick = v => Math.abs(v)<1e-10 ? '0' : Math.abs(v)>=10000 ? (v/1000).toFixed(1)+'k' : String(+v.toPrecision(3));
+  function plot(id,{xmin=0,xmax,ymin,ymax=0,xlabel,lines,marker,fill=false,divisions=4}) {
+    const el=document.getElementById(id), g=el.getContext('2d');
+    const {width:w,height:h}=el.getBoundingClientRect();
+    if(w<10 || h<10) return;
+    const ratio=window.devicePixelRatio||1;
+    const width=Math.round(w*ratio),height=Math.round(h*ratio);
+    if(el.width!==width)el.width=width;
+    if(el.height!==height)el.height=height;
+    g.setTransform(ratio,0,0,ratio,0,0);
+    g.clearRect(0,0,width/ratio,height/ratio);
+    g.font='11px "Segoe UI",sans-serif';
+    const ny=h<118?2:4;
+    const yt=Array.from({length:ny+1},(_,n)=>ymin+(ymax-ymin)*n/ny);
+    const left=['v','i','d'].includes(id)?31:Math.max(...yt.map(v=>g.measureText(tick(v)).width))+7;
+    const right=w-Math.max(12,g.measureText(String(xmax)).width/2+1);
+    const top=9,bottom=h-(xlabel?34:19);
+    const x=a=>left+(right-left)*(a-xmin)/(xmax-xmin);
+    const y=a=>top+(bottom-top)*(ymax-a)/(ymax-ymin);
+    el.xAt=offset=>Math.min(xmax,Math.max(xmin,xmin+(offset-left)/(right-left)*(xmax-xmin)));
+    function stroke(x1,y1,x2,y2,color=grid) {
+      g.strokeStyle=color;
+      g.beginPath();g.moveTo(x1,y1);g.lineTo(x2,y2);g.stroke();
+    }
+    g.fillStyle=muted;
+    g.textAlign='right';
+    g.textBaseline='middle';
+    yt.forEach(a=>{
+      stroke(left,y(a),right,y(a));
+      g.fillText(tick(a),left-5,y(a));
+    });
+    g.textAlign='center';
+    for(let j=0;j<=divisions;j++) {
+      const a=xmin+(xmax-xmin)*j/divisions;
+      stroke(x(a),top,x(a),bottom);
+      g.fillText(id==='history'?String(Math.round(a)):tick(a),x(a),bottom+11);
+    }
+    if(xlabel) g.fillText(xlabel,(left+right)/2,h-6);
+    g.save();
+    g.beginPath();g.rect(left-1,top-1,right-left+2,bottom-top+2);g.clip();
+    for(const {points,color=teal,dash=[],width=2} of lines) {
+      if(!points.length) continue;
+      g.beginPath();
+      for(const [a,b] of points) g.lineTo(x(a),y(b));
+      g.strokeStyle=color;g.lineWidth=width;g.lineJoin='round';g.setLineDash(dash);g.stroke();
+      if(fill) {
+        g.lineTo(right,bottom);g.lineTo(left,bottom);
+        const tint=g.createLinearGradient(0,top,0,bottom);
+        tint.addColorStop(0,'#23b49756');tint.addColorStop(1,'#23b49709');
+        g.fillStyle=tint;g.fill();
+      }
+      if(points.length===1) {
+        g.fillStyle=color;
+        g.beginPath();g.arc(x(points[0][0]),y(points[0][1]),3,0,2*Math.PI);g.fill();
+      }
+    }
+    if(marker) {
+      const [a,b]=marker;
+      g.setLineDash([3,3]);g.lineWidth=1;stroke(x(a),top,x(a),bottom,'#547082aa');
+      g.setLineDash([]);g.fillStyle=teal;g.strokeStyle='white';g.lineWidth=1.5;
+      g.beginPath();g.arc(x(a),y(b),3.7,0,2*Math.PI);g.fill();g.stroke();
+    }
+    g.restore();
+  }
+  function response(c,run,frozen,cursor) {
+    for(const key of ['v','i','d']) {
+      const series=r=>r.trace.map((s,t)=>[t*.005,s[key]]);
+      const lines=[];
+      if(frozen) lines.push({points:series(frozen),color:purple,width:1.7});
+      if(key==='v') lines.push({points:[[0,c.ref],[1.2,c.ref]],color:purple,dash:[5,4],width:1.5});
+      lines.push({points:series(run)});
+      let peak=0;
+      for(const line of lines) for(const point of line.points)peak=Math.max(peak,point[1]);
+      const ymax=key==='d'?1:Math.max(2,Math.ceil(peak/2)*2);
+      plot(key,{xmax:1.2,ymin:0,ymax,lines,marker:[cursor*.005,run.trace[cursor][key]],xlabel:key==='d'?'Time (ms)':''});
+    }
+  }
+  function landscape(lab,c,s) {
+    const error=s.v-c.ref;
+    const r=e=>lab.reward(c,e,s.delta,s.i).total;
+    const span=3;
+    const points=Array.from({length:301},(_,n)=>[(n-150)/50,r((n-150)/50)]);
+    if(c.shape==='band') points.splice(0,points.length,[-3,r(-3)],[-.2,r(-3)],[-.2,r(0)],[.2,r(0)],[.2,r(3)],[3,r(3)]);
+    plot('landscape',{xmin:-span,xmax:span,ymin:Math.min(-.001,r(span)*1.04),
+      xlabel:'Voltage error (V)',lines:[{points}],fill:true,divisions:6,
+      marker:Math.abs(error)<=span?[error,r(error)]:null});
+  }
+  function history(values,recent) {
+    const n=values.length, first=recent ? Math.max(0,n-200) : 0;
+    const points=[];
+    // Bound chart work for long runs while preserving the latest sample.
+    const stride=Math.max(1,Math.ceil((n-first)/600));
+    for(let j=n-1;j>=first;j-=stride) points.push([j+1,values[j]]);
+    points.reverse();
+    const ymin=Math.min(-100,...points.map(p=>p[1]));
+    plot('history',{xmin:first,xmax:Math.max(n,200),ymin:Math.floor(ymin/100)*100,
+      lines:[{points,width:1.25}],divisions:2,xlabel:'Episode'});
+  }
+  return {response,landscape,history};
+})();
+</script>
+  <script>
+'use strict';
+// A classic worker built from the shared model also works on file:// pages.
+function trainingWorker() {
+  const api=buckLab();
+  let agent;
+  self.onmessage=({data})=>{
+    if(data.config) agent=api.trainer(data.config);
+    const returns=[];
+    let result;
+    for(let i=0;i<data.count;i++) {
+      result=agent.train();
+      returns.push(result.sum);
+    }
+    self.postMessage({id:data.id,returns,episode:result.episode,best:result.bestEpisode,policy:agent.policy()});
+  };
+}
+const lab=buckLab(), c={...lab.defaults};
+const $=id=>document.getElementById(id);
+const weights=['tracking','duty','current'];
+const conditions=['vin','ref','v0'];
+const prompts={
+  1:'Train for 200 episodes, freeze the result, then try absolute error or the tolerance band. Which spends more of the last 0.6 ms within ±0.2 V?',
+  2:'Turn Normalize off. Which penalty grows most? Train with and without normalization, then compare the voltage errors.',
+  3:'Freeze a run with duty weight 150. Try 0, then 5000, with the same seed and episode count. Compare RMS ΔD and time to 90%.'
+};
+const scales={tracking:[0,.01,.1,1,2,5,10],duty:[0,1,10,50,150,500,1500,5000,10000],current:[0,.0001,.001,.01,.1,1,10,100]};
+let trainedWith=null, policy=null, frozen=null, values=[], best=0, cursor=57;
+let worker=null, generation=0, active=false, running=false, remaining=0, timer, pending=false, dirty=false;
+let run=lab.rollout(c,policy), comparison=null;
+const pretty=v=>Math.abs(v)<1e-12 ? '0' : Math.abs(v)<.001 ? v.toExponential(1) : String(+v.toFixed(3));
+const count=n=>String(n).padStart(6,'0').replace(/\B(?=(\d{3})+(?!\d))/g,',');
+function controls(on) {
+  running=on;
+  $('play').classList.toggle('playing',on);
+  $('play').title=on?'Pause training':'Start training';
+  $('play').setAttribute('aria-label',$('play').title);
+  $('step').disabled=$('fast').disabled=on||pending;
+  $('play').disabled=pending&&!on;
+  if(!on) clearTimeout(timer);
+}
+function retire() {
+  // Invalidate in-flight results. Keep the compiled worker between runs.
+  generation++;
+  active=false;
+  pending=false;
+  controls(false);
+}
+function reset() {
+  retire();
+  values=[];
+  best=0;
+  dirty=false;
+  policy=null;
+  trainedWith=null;
+  render();
+}
+function prepareWorker() {
+  if(!worker) {
+    const code=buckLab.toString()+'\n('+trainingWorker.toString()+')();';
+    const url=URL.createObjectURL(new Blob([code],{type:'text/javascript'}));
+    worker=new Worker(url);
+    URL.revokeObjectURL(url);
+    worker.onerror=()=>{
+      worker.terminate();
+      worker=null;
+      retire();
+      dirty=true;
+      $('status').textContent='Training stopped. Reset and try again in a browser with Web Workers enabled.';
+    };
+    worker.onmessage=({data})=>{
+      if(data.id!==generation) return;
+      pending=false;
+      values.push(...data.returns);
+      remaining-=data.returns.length;
+      policy=data.policy;
+      best=data.best;
+      if(remaining<=0 || !running) controls(false);
+      render();
+      if(running) timer=setTimeout(()=>advance(false),remaining===Infinity?30:0);
+    };
+  }
+}
+function start(n) {
+  if(pending) return;
+  if(dirty) reset();
+  remaining=n;
+  controls(true);
+  prepareWorker();
+  const first=!active;
+  if(first) trainedWith={...c};
+  active=true;
+  advance(first);
+}
+function advance(first) {
+  if(!running) return;
+  pending=true;
+  worker.postMessage({id:generation,config:first?c:null,count:remaining===Infinity?1:remaining});
+}
+function edited() {
+  if(active || values.length) {
+    retire();
+    dirty=true;
+  }
+  render();
+}
+function equation() {
+  const term={square:'e²',absolute:'|e|',band:'𝟙(|e| > 0.2)'}[c.shape];
+  const d=c.norm?'(ΔD / 0.86)²':'ΔD²';
+  const i=c.norm?'(i<sub>L</sub> / I<sub>s</sub>)²':'i<sub>L</sub>²';
+  $('equation').innerHTML='r<sub>t</sub> = <span class="tracking">−'+c.tracking+' '+term+'</span> '+
+    '<span class="duty">− '+c.duty+' '+d+'</span> <span class="current">− '+c.current+' '+i+'</span>';
+  $('units').textContent='e = Vout − Vref (V)  ·  '+(c.norm?'Iₛ = '+pretty(lab.scale(c))+' A  ·  ':'')+'Reward clipped to [−50, 0]';
+}
+function inspect() {
+  const s=run.trace[cursor], error=s.v-c.ref;
+  const r=lab.reward(c,error,s.delta,s.i);
+  const raw=r.tracking+r.duty+r.current;
+  $('cursor').value=cursor;
+  $('time').textContent=(cursor*.005).toFixed(3)+' ms';
+  for(const k of weights) {
+    $(k+'Cost').textContent=pretty(r[k]);
+    $(k+'Bar').style.width=(raw?100*r[k]/raw:0)+'%';
+    $(k+'Bar').parentNode.title=(raw?100*r[k]/raw:0).toFixed(2)+'% of raw penalty';
+  }
+  $('total').textContent=pretty(r.total);
+  $('totalLabel').textContent=raw < -50?'Total (clipped)':'Total reward';
+  $('sample').innerHTML='<span>e '+error.toFixed(2)+' V</span><span>ΔD '+s.delta.toFixed(2)+'</span><span>iₗ '+s.i.toFixed(2)+' A</span>';
+  $('cursor').setAttribute('aria-valuetext',$('time').textContent+', reward '+pretty(r.total));
+  charts.landscape(lab,c,s);
+  charts.response(c,run,comparison,cursor);
+}
+function render() {
+  run=lab.rollout(c,policy);
+  comparison=frozen?lab.rollout(c,frozen.policy):null;
+  $('epoch').textContent=count(values.length);
+  $('status').textContent=dirty?'Preview only. The next training run starts fresh with these settings.':
+    running?'Training with the selected reward. Editing a setting pauses the run.':'Adjust the weights to rescore the current response.';
+  $('prompt').textContent=prompts[$('experiment').value];
+  $('rmse').textContent=run.rmse.toFixed(3);
+  $('rms').textContent=run.rms.toFixed(4);
+  const time=r=>r.t90==null?'—':r.t90.toFixed(3)+' ms';
+  const band=r=>(r.inBand*100).toFixed(1)+'%';
+  $('band').textContent=band(run);
+  $('oldBand').textContent=frozen?'Frozen '+band(comparison):'';
+  $('t90').textContent=time(run);
+  $('oldTime').textContent=frozen?'Frozen '+time(comparison):'';
+  $('frozenKey').hidden=!frozen;
+  $('policy').textContent=(best?'Best policy · episode '+best:'Initial policy · constant duty')+(dirty?' · preview':'');
+  $('oldError').textContent=frozen?'Frozen '+comparison.rmse.toFixed(3):'';
+  $('oldDuty').textContent=frozen?'Frozen '+comparison.rms.toFixed(4):'';
+  $('freeze').textContent=frozen?'Clear frozen':'Ⅱ  Freeze';
+  $('freeze').title=frozen?frozen.info+' — click to clear':'Keep this policy for comparison';
+  $('historyLabel').textContent=values.length?(dirty?'Previous run':'Last return')+' · '+pretty(values.at(-1)):'Press play or +200 to train.';
+  equation();
+  inspect();
+  charts.history(values,$('timeline').value==='recent');
+}
+function syncConditions() {
+  $('ref').min=(Math.ceil(c.vin*.06*10)/10).toFixed(1);
+  $('ref').max=(Math.floor(c.vin*.92*10)/10).toFixed(1);
+  $('v0').max=c.vin;
+  for(const k of conditions) {
+    $(k).value=c[k];
+    c[k]=+$(k).value;
+    $(k+'Val').textContent=c[k]+' V';
+  }
+}
+function syncWeight(k) {
+  const a=scales[k];
+  const j=Math.max(1,a.findIndex(x=>x>=c[k]));
+  $(k).value=100*(j-1+(c[k]-a[j-1])/(a[j]-a[j-1]));
+  $(k).setAttribute('aria-valuetext',c[k]);
+  $(k+'Value').value=c[k];
+}
+function preset() {
+  const id=$('experiment').value;
+  c.shape=$('shape').value='square';
+  c.norm=$('norm').checked=true;
+  c.tracking=1;
+  c.duty=id==='3'?150:0;
+  c.current=id==='2'?1:.0001;
+  weights.forEach(syncWeight);
+  edited();
+}
+for(const k of weights) {
+  const a=scales[k], number=$(k+'Value');
+  number.max=a.at(-1);
+  $(k).max=(a.length-1)*100;
+  $(k).oninput=()=>{
+    const u=+$(k).value/100, j=Math.min(a.length-2,Math.floor(u));
+    c[k]=+(a[j]+(u-j)*(a[j+1]-a[j])).toFixed(7);
+    syncWeight(k);
+    edited();
+  };
+  number.onchange=()=>{
+    if(number.value!=='' && number.validity.valid) {
+      c[k]=+number.value;
+      edited();
+    }
+    syncWeight(k);
+  };
+  number.onkeydown=e=>{if(e.key==='Enter') number.blur();};
+}
+for(const k of conditions) $(k).oninput=()=>{
+  c[k]=+$(k).value;
+  syncConditions();
+  edited();
+};
+$('restore').onclick=()=>{
+  for(const k of conditions) c[k]=lab.defaults[k];
+  syncConditions();
+  edited();
+};
+$('norm').onchange=()=>{c.norm=$('norm').checked; edited();};
+$('shape').onchange=()=>{c.shape=$('shape').value; edited();};
+$('seed').onchange=()=>{c.seed=+$('seed').value; edited();};
+$('experiment').onchange=preset;
+$('timeline').onchange=render;
+$('reset').onclick=reset;
+$('play').onclick=()=>{if(running){controls(false);render();}else start(Infinity);};
+$('step').onclick=()=>start(1);
+$('fast').onclick=()=>start(200);
+$('freeze').onclick=()=>{
+  if(running) controls(false);
+  const cfg=trainedWith||c;
+  frozen=frozen?null:{policy,info:best?'Episode '+best+', seed '+cfg.seed+', '+cfg.shape+', weights '+weights.map(k=>cfg[k]).join(' / ')+(cfg.norm?', normalized':', raw'):'Initial hold policy'};
+  render();
+};
+$('cursor').oninput=()=>{cursor=+$('cursor').value;inspect();};
+for(const key of ['v','i','d']) {
+  const el=$(key);
+  el.onpointerdown=el.onpointermove=e=>{
+    cursor=Math.max(1,Math.round(el.xAt(e.offsetX)/.005));
+    if(cursor!==Number($('cursor').value)) inspect();
+  };
+}
+syncConditions();
+preset();
+// Prepare the worker on page load. Training begins only on user input.
+prepareWorker();
+new ResizeObserver(()=>{inspect();charts.history(values,$('timeline').value==='recent');}).observe(document.querySelector('.workspace'));
+</script>
+</body>
+</html>
