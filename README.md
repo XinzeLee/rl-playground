@@ -3,14 +3,14 @@
 <!-- clone-stats:start -->
 <p align="center">
   <a href="https://github.com/XinzeLee/rl-playground/graphs/traffic">
-    <img src="https://img.shields.io/badge/Total_Clones-pending-7c3aed?style=flat-square" alt="Total tracked repository clones pending" />
+    <img src="https://img.shields.io/badge/Total_Clones-0-7c3aed?style=flat-square" alt="Total tracked repository clones: 0" />
   </a>
   <a href="https://github.com/XinzeLee/rl-playground/graphs/traffic">
-    <img src="https://img.shields.io/badge/Unique_Clones-pending-b45309?style=flat-square" alt="Unique repository cloners over the last 14 days pending" />
+    <img src="https://img.shields.io/badge/Unique_Clones-0-b45309?style=flat-square" alt="Unique repository cloners in the past 14 days: 0" />
   </a>
 </p>
 
-<p align="center"><sub>GitHub traffic · Waiting for the first weekly update</sub></p>
+<p align="center"><sub>GitHub traffic (monitoring started on December 25, 2026) · cumulative tracked clones · Till 2026-12-25 UTC</sub></p>
 <!-- clone-stats:end -->
 
 [**Open the playground**](https://xinzelee.github.io/rl-playground/) and train a reinforcement learning controller for a simulated buck converter in your browser. Change one term in the reward and watch what happens to the output voltage, inductor current and duty cycle.
